@@ -1,121 +1,70 @@
 # Release Kit
 
-Release Kit turns a song or short film idea into everything an AI film & music studio needs to release it: YouTube titles and description, hashtags, tags, Shorts and Reels captions and thumbnail text. It then turns that into a shareable release page and posts the announcement to Discord.
+Release Kit is a web app for AI film and music studios. You describe a song, short film, music video or trailer, and it generates the copy you need to release it on YouTube and social media. It then turns that into a shareable release page and can post the announcement to Discord.
 
-**Live demo:** _[add your Vercel link here]_ · **Screen recording:** _[add your video link here]_
+## Live demo
 
-> No API key? It still works. Without `GEMINI_API_KEY` the app runs in **demo mode** with realistic sample output, so anyone can clone it and try every feature.
-
-## Screenshots
-
-| Generator | Release page | Discord post |
-| --- | --- | --- |
-| _[screenshot]_ | _[screenshot]_ | _[screenshot]_ |
+https://release-kit-nine.vercel.app
 
 ## Features
 
-**Generate a release kit (Google Gemini)**
-- Input: topic, type (Song / Short film / Music video / Trailer), genre, tone preset, output language (English, Hindi, Telugu, Hinglish), plus optional artist, credits and audience
-- Output: 5 YouTube titles, a full description (hook, about, credits, links, call to action), 10–15 hashtags, YouTube tags, a Shorts title and caption, an Instagram Reels caption, 4 thumbnail texts and a Discord/social announcement
-- Structured JSON output from Gemini, validated with zod. The description is assembled in code, so its sections and line breaks are always consistent, and your own credits are used word for word
-- Title character counts (amber above 60, red above YouTube's 100 limit)
-- **Resilient:** retries, then falls back to other free-tier models when Gemini is overloaded. If everything is busy, you get "Try again" or "Show demo output" instead of a dead end
-- Shows which model answered ("Generated with gemini-…")
-
-**Work with the results**
-- Copy any section or everything at once
-- Regenerate a single section (e.g. just the titles) without touching the rest
-- Edit any section inline before copying or exporting
-- History of past generations in localStorage: reopen or delete them
+- Generation with Google Gemini: 5 YouTube titles, a full description, hashtags, YouTube tags, a Shorts title and caption, an Instagram Reels caption, thumbnail text and an announcement message
+- Output in English, Hindi, Telugu or Hinglish, with tone presets and optional artist, credits and audience
+- Falls back to other Gemini models when the main model is overloaded or times out
+- Copy any section or everything at once, regenerate a single section, and edit sections inline
 - Export to Markdown or JSON
-
-**Shareable release page** (`/release`)
-- Cover art, an embedded YouTube / Spotify / SoundCloud player, title, description, credits, up to 5 link buttons and hashtags
-- **No database:** the release data is compressed (lz-string) into the URL, so the link works for anyone
-- Open Graph / Twitter tags, so the link previews nicely in Discord, WhatsApp, X, etc.
-- Links are validated on every visit; broken or tampered links show a friendly error
-
-**Post to Discord**
-- Rich embed with title, announcement, link, cover thumbnail, hashtags, an accent colour and the footer "Posted with Release Kit"
-- Live preview of the message, a confirm step, and protection against double posting
-- Uses the server's `DISCORD_WEBHOOK_URL`, or your own webhook from Settings (stored only in your browser)
-
-**Quality**
-- Dark, cinematic, responsive design; keyboard and screen-reader friendly (labels, focus states, skip link, reduced-motion support, AA contrast)
-- Secrets stay on the server: API routes only, never `NEXT_PUBLIC_`
-- Per-IP rate limits on the API routes; webhook URLs are checked so only `https://discord.com/api/webhooks/…` is accepted; AI text can't ping `@everyone`
+- History of past generations saved in the browser (localStorage), with reopen and delete
+- Shareable release page with cover art, an embedded YouTube, Spotify or SoundCloud player, credits, up to 5 links, hashtags and Open Graph tags for link previews
+- Post a rich embed to Discord through a webhook, with a preview and a confirm step
+- Demo mode: without a Gemini API key the app returns sample output, so every feature can be tried
 
 ## Tech stack
 
-- [Next.js 16](https://nextjs.org) (App Router, Route Handlers, Cache Components) + React 19 + TypeScript
-- [Tailwind CSS 4](https://tailwindcss.com)
-- [Google Gemini](https://ai.google.dev) via [`@google/genai`](https://www.npmjs.com/package/@google/genai) (structured JSON output)
-- [zod](https://zod.dev) for validating input, AI output, saved history and shared links
-- [lz-string](https://github.com/pieroxy/lz-string) for compressing release pages into URLs
-- localStorage for history and settings · Discord webhooks · deployed on [Vercel](https://vercel.com)
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Google Gemini (`@google/genai`), zod, lz-string, Discord webhooks, Vercel.
 
-## Run it locally
+## Run locally
 
 Requires Node.js 20.9 or newer.
 
 ```bash
-git clone <your-repo-url> release-kit
+git clone https://github.com/thanmeow/release-kit.git
 cd release-kit
 npm install
-cp .env.example .env.local   # then add your keys (optional, see below)
+cp .env.example .env.local
 npm run dev
 ```
 
-Open <http://localhost:3000>. Click **✨ Try an example** to fill the form with a sample project.
+Then open http://localhost:3000. All environment variables are optional; with none set, the app runs in demo mode.
 
-**Demo mode:** leave `GEMINI_API_KEY` empty and the app returns realistic sample data (with a "Demo mode" badge). Everything else (editing, history, export, release pages) works the same.
+## Environment variables
 
-### Environment variables
+Set these in `.env.local`. They are only read on the server.
 
 | Variable | Required | What it does |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | No (demo mode without it) | Your Google Gemini API key |
-| `GEMINI_MODEL` | No | Model to use. Default: `gemini-3.5-flash-lite` |
-| `GEMINI_FALLBACK_MODELS` | No | Comma-separated models to try when the main one is overloaded. Default: `gemini-3.6-flash,gemini-3.1-flash-lite`. Set to `none` to disable |
-| `DISCORD_WEBHOOK_URL` | No | Default Discord webhook for "Post to Discord". Users can also add their own in Settings |
+| `GEMINI_API_KEY` | No | Google Gemini API key. If empty, the app runs in demo mode with sample output. |
+| `GEMINI_MODEL` | No | Gemini model to use. Default: `gemini-3.5-flash-lite`. |
+| `GEMINI_FALLBACK_MODELS` | No | Comma-separated models to try if the main model is overloaded or times out. Default: `gemini-3.6-flash,gemini-3.1-flash-lite`. Set to `none` to turn fallback off. |
+| `DISCORD_WEBHOOK_URL` | No | Default Discord webhook for posting. Users can also save their own webhook in the app's Settings. |
 
-All of these are read only on the server. Never commit `.env.local` (it's in `.gitignore`).
+## Scripts
 
-### Get a Gemini API key
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Starts the development server. |
+| `npm run build` | Builds the app for production. |
+| `npm run start` | Runs the production build. |
+| `npm run lint` | Checks the code with ESLint. |
 
-1. Go to [Google AI Studio](https://aistudio.google.com/apikey) and sign in.
-2. Click **Create API key** and copy it.
-3. Paste it into `.env.local` as `GEMINI_API_KEY=...` and restart `npm run dev`.
+## Deploy
 
-The free tier is enough for this app. If you see "quota reached", wait a minute; if you see "overloaded", the app already tries fallback models for you.
+1. Import the GitHub repository as a new project on Vercel.
+2. In the project's Settings, under Environment Variables, add `GEMINI_API_KEY` and, if you want them, the other variables above.
+3. Deploy. Redeploy after changing environment variables.
 
-### Get a Discord webhook URL
+## How it works
 
-1. In Discord, open **Server Settings → Integrations → Webhooks** (you need the *Manage Webhooks* permission).
-2. Click **New Webhook**, choose the channel, then **Copy Webhook URL**.
-3. Either put it in `.env.local` as `DISCORD_WEBHOOK_URL=...` (the default for everyone using your deployment) or paste it into the app's **Settings** (just for your browser).
-
-Treat the webhook URL like a password: anyone who has it can post to that channel.
-
-## Deploy on Vercel
-
-1. Push the project to a GitHub repository.
-2. In [Vercel](https://vercel.com/new), click **Add New → Project** and import the repository (the Next.js settings are detected automatically).
-3. Under **Settings → Environment Variables**, add `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `DISCORD_WEBHOOK_URL`).
-4. Click **Deploy**. After changing environment variables later, redeploy for them to take effect.
-
-Release page links use your deployment's domain, so share links created on the live site (links made on `localhost` only work on your computer).
-
-## How it works (short version)
-
-- `POST /api/generate`: validates the form with zod, applies a per-IP rate limit, then asks Gemini for JSON matching a schema generated from the same zod schema. The response is validated again before it reaches the UI. With `section` in the body, it regenerates only that section.
-- `/release?d=…`: the release data is JSON → lz-string → URL. The page decodes and validates it on the server and renders it with Open Graph metadata.
-- `POST /api/discord`: validates the post and the webhook URL, then sends a Discord embed with mentions disabled.
-
-Key files: `src/lib/gemini.ts` (AI + fallback), `src/lib/kit.ts` (assembling the output), `src/lib/release.ts` (release links), `src/lib/discord.ts` (Discord), `src/hooks/useReleaseKit.ts` (app state).
-
-## What I'd add next
-
-- _[your idea]_
-- _[your idea]_
-- _[your idea]_
+- `POST /api/generate` validates the form with zod and rate-limits by IP. It asks Gemini for JSON that matches a schema built from the same zod schema, then validates the reply. If the request includes a `section` field, it regenerates only that section.
+- `POST /api/discord` checks that the webhook is a `https://discord.com/api/webhooks/...` (or `discordapp.com`) URL. It then sends an embed with mentions disabled. `GET /api/discord` only reports whether a default webhook is configured.
+- Release pages need no database. The page data is turned into JSON, compressed with lz-string and stored in the link itself (`/release?d=...`).
+- When someone opens a release link, the server decodes and validates the data before showing the page. Broken or tampered links show an error page.
